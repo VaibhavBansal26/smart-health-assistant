@@ -1,0 +1,11 @@
+# Production-style profile: PostgreSQL with schema managed by Flyway (db/migration), never by Hibernate.
+# Run with SPRING_PROFILES_ACTIVE=postgres and DB_URL / DB_USERNAME / DB_PASSWORD set.
+spring:
+  datasource:
+    url: ${DB_URL}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration

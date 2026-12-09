@@ -279,6 +279,7 @@ Not covered: browser end-to-end tests (Playwright/Cypress), load tests, and the 
 ## Before production
 
 - Set `JWT_SECRET` (no default), `CORS_ORIGINS`, a real `DB_URL` and `SWAGGER_ENABLED=false` as environment variables; leave `SEED_DEMO_DATA` off.
-- Swap H2 for PostgreSQL, and move the API URL into environment files.
+- Use PostgreSQL instead of H2: set `SPRING_PROFILES_ACTIVE=postgres` and `DB_URL=jdbc:postgresql://host:5432/db`, `DB_USERNAME`, `DB_PASSWORD`. That profile creates and upgrades the tables with Flyway (`backend/src/main/resources/db/migration`) and makes Hibernate only validate them. Change an entity? Add a new `V<n>__description.sql` migration; never edit an applied one. CI checks this against a real PostgreSQL.
+- Move the API URL into environment files.
 - The JWT sits in `localStorage` (simple, but readable by XSS); consider httpOnly cookies.
 - Add login rate limiting (only the chat is rate limited today).
