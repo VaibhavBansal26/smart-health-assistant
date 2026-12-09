@@ -168,6 +168,37 @@ thinking, refusal, max_tokens, HTTP 500). It has **not** been run against the re
 Claude API (no key was available), so do a real smoke test with your key. Server-side
 refusal fallbacks are not enabled; a refusal shows a friendly notice instead.
 
+## AI doctor avatar ("Dr. Aria", `/avatar`)
+
+A face you can talk to. It is the same safe chat as Aria (same endpoint, same emergency rules, same
+rate limit) with a voice on each end:
+
+```
+microphone --browser speech recognition--> text --POST /api/chat/stream--> Claude (streamed)
+   --> split into sentences as they arrive --POST /api/speech--> ElevenLabs MP3 --> speakers
+   --> the mouth opens with the loudness of the audio (Web Audio analyser, 60 fps)
+```
+
+- **Speaks while it thinks:** each finished sentence is turned into audio (and the next one pre-fetched)
+  while the rest of the answer is still streaming, so the first words come back quickly.
+- **Safety:** an emergency message is read out at once, interrupting anything else. It says it is an AI
+  on screen, in the transcript footer and in the badge on the coat, and the chat prompt still forbids
+  diagnoses and doses. Talking over it (tap the microphone) or pressing Stop cuts it off.
+- **Voice:** `ELEVENLABS_API_KEY` and `ELEVENLABS_DOCTOR_VOICE_ID` (falls back to `ELEVENLABS_VOICE_ID`)
+  stay on the server; the browser only receives audio. If they are not set, or a request fails, the
+  browser's built-in voice is used instead (the mouth then moves on a gentle pulse, since that voice has
+  no loudness to follow). `POST /api/speech` is patients only, needs a verified email, accepts up to 600
+  characters, is limited to 60 requests a minute and never logs or stores the text.
+- **Microphone:** uses the browser's own speech recognition (Chrome, Edge, Safari). Its audio is handled by
+  the browser vendor, not by this app, which only gets the text. Firefox has no such API, so it keeps the
+  text box. Nothing is recorded or saved by the app.
+- **Not real video:** the face is an animated SVG drawn in the app, not a photo-real or video avatar.
+  Services such as HeyGen or D-ID could replace it later behind the same chat and voice pipeline.
+- **Tested:** 7 backend tests for `/api/speech` (provider mocked), and frontend tests for sentence
+  splitting, the voice queue (including interrupting mid-sentence), and the page (speaks only finished
+  sentences, emergencies, Stop, microphone, mouth movement). In a real browser it was run against the real
+  ElevenLabs API: audio played sentence by sentence and the mouth followed it. I could not listen to it.
+
 ## How the doctor recommender works
 
 ```
@@ -236,19 +267,20 @@ so clients can never sort by arbitrary columns.
 | GET / DELETE | `/api/risk/history?level=&page=&size=&sort=`, `/api/risk/history/{id}` | patient (own records only; paged) |
 | GET | `/api/chat/status` | patient (which provider is active) |
 | POST | `/api/chat/stream` | patient (Server-Sent Events) |
+| GET / POST | `/api/speech/status`, `/api/speech` | patient (text in, MP3 out: the AI doctor's voice) |
 | GET / POST | `/api/appointments/{id}/messages?after=` | the patient and doctor on that appointment only (others get 404). Text is encrypted at rest; closed once cancelled; 200 messages per thread |
 | PATCH | `/api/appointments/{id}/cancel` | patient or doctor on it |
 | PATCH | `/api/appointments/{id}/complete` | doctor on it |
 
 Errors always look like `{ timestamp, status, message, fieldErrors? }`.
 
-## Automated tests (407)
+## Automated tests (439)
 
 | Suite | Count | Run | What it covers |
 |---|---|---|---|
-| Backend: JUnit 5 + MockMvc + H2 + GreenMail | 260 | `cd backend && mvn test` | Every endpoint through the real security filters and JPA: auth, permissions and data isolation, booking/conflicts/reschedule, paging, filtering, sorting whitelist, summary, risk checks, recommender, streaming chat, rate limit, sessions and refresh rotation, encryption, email verification, password reset, admin doctor management, doctor-patient messages, OpenAPI spec. Plus unit tests for the emergency rules, JWT, paging helper |
+| Backend: JUnit 5 + MockMvc + H2 + GreenMail | 267 | `cd backend && mvn test` | Every endpoint through the real security filters and JPA: auth, permissions and data isolation, booking/conflicts/reschedule, paging, filtering, sorting whitelist, summary, risk checks, recommender, streaming chat, rate limit, sessions and refresh rotation, encryption, email verification, password reset, admin doctor management, doctor-patient messages, OpenAPI spec. Plus unit tests for the emergency rules, JWT, paging helper |
 | ML service: pytest | 32 | `cd ml-service && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest` | Both models: expected predictions, explanation adds up exactly to the score, every factor pushes the right way, quality floors (a bad retrain fails here) |
-| Angular: Karma/Jasmine | 115 | `cd frontend && ng test --watch=false --browsers=ChromeHeadless` (needs Chrome) | Paged appointment store (stale responses, silent refresh, step-back), chat store (streaming, stop, retry, emergencies), guards, validators, error parser |
+| Angular: Karma/Jasmine | 140 | `cd frontend && ng test --watch=false --browsers=ChromeHeadless` (needs Chrome) | Paged appointment store (stale responses, silent refresh, step-back), chat store (streaming, stop, retry, emergencies), guards, validators, error parser |
 
 The backend tests replace only the Python ML service with a mock, so no network, API key or
 running servers are needed. I checked the tests really bite by temporarily breaking the code

@@ -114,6 +114,12 @@ app:
     # Python FastAPI service that classifies symptoms into a specialty
     url: ${ML_SERVICE_URL:http://localhost:8000}
     timeout-ms: 5000
+  speech:
+    # Voice of the AI doctor avatar (ElevenLabs text-to-speech). Leave the key empty to use the browser's built-in voice.
+    api-key: ${ELEVENLABS_API_KEY:}
+    voice-id: ${ELEVENLABS_DOCTOR_VOICE_ID:${ELEVENLABS_VOICE_ID:}}
+    model: ${ELEVENLABS_MODEL:eleven_flash_v2_5}
+    rate-limit-per-minute: 60
   chat:
     # auto = Claude when ANTHROPIC_API_KEY (or ANTHROPIC_AUTH_TOKEN) is set, otherwise scripted demo mode
     provider: ${CHAT_PROVIDER:auto}

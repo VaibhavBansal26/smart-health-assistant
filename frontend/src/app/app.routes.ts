@@ -78,6 +78,13 @@ export const routes: Routes = [
         title: 'Chat with Aria',
       },
       {
+        path: 'avatar',
+        canActivate: [roleGuard('PATIENT')],
+        loadComponent: () =>
+          import('./features/avatar/avatar.component').then((m) => m.AvatarComponent),
+        title: 'Talk to Dr. Aria',
+      },
+      {
         path: 'risk',
         canActivate: [roleGuard('PATIENT')],
         loadComponent: () => import('./features/risk/risk.component').then((m) => m.RiskComponent),
