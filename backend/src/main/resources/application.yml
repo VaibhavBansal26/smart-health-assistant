@@ -49,6 +49,9 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  flyway:
+    # off for the default H2 dev database (Hibernate creates the tables); the "postgres" profile turns it on
+    enabled: false
   h2:
     console:
       enabled: false
